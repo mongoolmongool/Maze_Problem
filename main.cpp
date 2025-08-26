@@ -43,6 +43,8 @@ public :
     Vertice(int a);
     ~Vertice();
 
+    int get_pos() { return pos; }
+
     vector<Vertice*>& get_v_ptr() { return v_ptr; }
 
 private :
@@ -83,17 +85,72 @@ private :
 int Graph::shortest_path() {
     // hashtable 두개 만들어
     // 거기다가 all_vertices의 <pos, int dist>
-    // (1, 0), 나머지 (pos, -1)
-
     // 그리고 all_vertices의 <pos, bool visited>로 만들고
-    // (pos, false)
+    unordered_map<int, int> dist;
+    unordered_map<int, bool> visited;
 
+    // (1, 0), 나머지 (pos, -1)
+    // (pos, false)
+    for(auto it = all_vertices.begin(); it != all_vertices.end(); it++) {
+        if(it->first == 1) {
+            dist[it->first] = 0;
+        }
+
+        else {
+            dist[it->first] = -1; // -1 means infinity!
+        }
+
+        visited[it->first] = false;
+    }
+    
     // 이제 dijkstra_algorithm 실행
-    // av[1] = true;
-    // 다음 것들 distance update(current까지의 dist + 1 < 기록된 dist인 경우)
-    // 여기서 v_ptr을 이용한다.
+    // 기준 vertice는 언제나 1, destination은 언제나 destination
+    // current만 잘 잡아주자.
+    int visit_count = 0;
+    Vertice* current = all_vertices[1];
+    vector<int> next_pos_candidates; // 다음 current를 고르기 위한 벡터. unvisited이나, dist != -1인 pos들의 모음.
+    next_pos_candidates.push_back(1);
+
+    while(visit_count != all_vertices.size()) {
+        // av[1] = true;
+        visited[current->get_pos()] = true;
+        visit_count++;
+        for(int i = 0; i < next_pos_candidates.size(); i++) {
+            if(next_pos_candidates[i] == current->get_pos()) {
+                next_pos_candidates.erase(next_pos_candidates.begin() + i);
+            }
+        }
+
+        // 다음 것들 distance update(current까지의 dist + 1 < 기록된 dist인 경우)
+        // 여기서 v_ptr을 이용한다.
+        vector<Vertice*> neighbor = current->get_v_ptr();
+
+        for(auto n : neighbor) {
+            if(dist[n->get_pos()] == -1 || dist[current->get_pos()] + 1 < dist[n->get_pos()]){
+                dist[n->get_pos()] = dist[current->get_pos()] + 1;
+                next_pos_candidates.push_back(n->get_pos());
+            }
+        }
+
+        // 이제 다음 current를 골라주어야 한다.
+        // int min_dist = dist[next_pos_candidates[0]];
+        int min_pos = next_pos_candidates[0];
+
+        for(auto c : next_pos_candidates) {
+            if(dist[c] < dist[min_pos]) {
+                min_pos = c;
+            }
+        }
+
+        current = all_vertices[min_pos];        
+    }
 
     // return dist(destination)
+    return dist[destination] + 1;
+    // WARNING!!!
+    // why + 1?? we should find the number of the blocks that we get through.
+    // unordered map, dist means distances from pos(1)~pos(destination)
+    // so we need +1 if we want to find blocks we get through!
 }
 
 Graph::~Graph() {
@@ -154,11 +211,10 @@ int main() {
 
     maze = read_maze_data(M, N);
 
-    print_maze(maze, M, N);
-
     Graph g(maze); // maze ----> graph
 
     //cout << graph.shortest_path();
+    cout << g.shortest_path() << '\n';
 
     return 0;
 }
